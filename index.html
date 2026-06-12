@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>钢铁行业数据知识产权申报助手</title>
+<style>
+  :root {
+    --primary: #1a73e8;
+    --primary-light: #e8f0fe;
+    --success: #0f9d58;
+    --warning: #f9ab00;
+    --danger: #ea4335;
+    --bg: #f8f9fa;
+    --card-bg: #ffffff;
+    --text: #202124;
+    --text-secondary: #5f6368;
+    --border: #dadce0;
+    --shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08);
+    --radius: 12px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6; padding: 20px;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1a73e8, #1557b0);
+    color: white; border-radius: var(--radius); padding: 28px 32px; margin-bottom: 24px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .header h1 { font-size: 22px; font-weight: 600; }
+  .header p { font-size: 14px; opacity: 0.85; margin-top: 4px; }
+  .badge {
+    background: rgba(255,255,255,0.2); padding: 6px 14px; border-radius: 20px;
+    font-size: 13px; backdrop-filter: blur(4px);
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card-bg); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 24px; margin-bottom: 20px;
+  }
+  .card-title {
+    font-size: 16px; font-weight: 600; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title .icon { font-size: 20px; }
+
+  /* Input area */
+  .input-row { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .input-row input, .input-row select {
+    flex: 1; min-width: 200px; padding: 10px 14px; border: 2px solid var(--border);
+    border-radius: 8px; font-size: 14px; outline: none; transition: border-color 0.2s;
+  }
+  .input-row input:focus, .input-row select:focus { border-color: var(--primary); }
+  textarea {
+    width: 100%; min-height: 160px; padding: 14px; border: 2px solid var(--border);
+    border-radius: 8px; font-size: 14px; font-family: "SF Mono", "Fira Code", monospace;
+    outline: none; resize: vertical; transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: var(--primary); }
+
+  .btn {
+    padding: 10px 28px; border: none; border-radius: 8px; font-size: 15px; font-weight: 500;
+    cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: #1557b0; transform: translateY(-1px); }
+  .btn-primary:disabled { background: #a8c7fa; cursor: not-allowed; transform: none; }
+  .btn-success { background: var(--success); color: white; }
+  .btn-success:hover { background: #0b8043; }
+  .btn-outline { background: transparent; border: 2px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-sm { padding: 6px 16px; font-size: 13px; }
+
+  .actions { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+
+  /* Placeholder hint */
+  .hint {
+    background: #fef7e0; border: 1px solid #f9ab00; border-radius: 8px;
+    padding: 12px 16px; font-size: 13px; color: #5f3c00; margin-bottom: 12px;
+  }
+  .hint code { background: rgba(0,0,0,0.06); padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  .hint .fill-btn {
+    color: var(--primary); cursor: pointer; text-decoration: underline; font-weight: 500;
+  }
+
+  /* Stats grid */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat-card {
+    background: var(--bg); border-radius: 8px; padding: 14px; text-align: center;
+  }
+  .stat-card .num { font-size: 28px; font-weight: 700; color: var(--primary); }
+  .stat-card .label { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+  /* Category tags */
+  .cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .cat-box { border-radius: 8px; padding: 14px; border: 1px solid var(--border); }
+  .cat-box h4 { font-size: 13px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .cat-box .count { font-size: 11px; color: var(--text-secondary); margin-left: auto; }
+  .cat-box ul { list-style: none; }
+  .cat-box li {
+    font-size: 12px; padding: 3px 0; color: var(--text-secondary);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .cat-box li::before { content: "•"; color: var(--primary); font-weight: bold; }
+
+  .cat-physical { border-left: 3px solid #4285f4; }
+  .cat-chemical { border-left: 3px solid #ea4335; }
+  .cat-process { border-left: 3px solid #f9ab00; }
+  .cat-quality { border-left: 3px solid #0f9d58; }
+  .cat-ident { border-left: 3px solid #ab47bc; }
+  .cat-other { border-left: 3px solid #9e9e9e; }
+
+  /* Dimension table */
+  .dim-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .dim-table th {
+    background: var(--bg); padding: 10px 12px; text-align: left; font-weight: 600;
+    border-bottom: 2px solid var(--border);
+  }
+  .dim-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .dim-table tr:hover td { background: #f8f9fa; }
+  .dim-table .status { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 2px 10px; border-radius: 12px; font-weight: 500; }
+  .status-ok { background: #e6f4ea; color: #0f9d58; }
+  .status-warn { background: #fef7e0; color: #e37400; }
+  .status-miss { background: #fce8e6; color: #d93025; }
+
+  /* Risk bars */
+  .risk-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .risk-item:last-child { border-bottom: none; }
+  .risk-item .name { flex: 0 0 160px; font-size: 13px; font-weight: 500; }
+  .risk-item .bar-wrap { flex: 1; height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+  .risk-item .bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+  .risk-item .level { font-size: 12px; font-weight: 600; flex: 0 0 50px; text-align: center; }
+  .risk-item .mitigation { font-size: 12px; color: var(--text-secondary); flex: 0 0 280px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+  .tab {
+    padding: 10px 20px; font-size: 14px; font-weight: 500; cursor: pointer;
+    border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s;
+    color: var(--text-secondary); background: none; border-top: none; border-left: none; border-right: none;
+  }
+  .tab:hover { color: var(--primary); }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Report preview */
+  .report-preview {
+    background: #1e1e1e; color: #d4d4d4; border-radius: 8px; padding: 20px;
+    font-family: "SF Mono", "Fira Code", monospace; font-size: 13px; line-height: 1.7;
+    white-space: pre-wrap; max-height: 500px; overflow-y: auto;
+  }
+
+  /* Loading */
+  .loading { display: none; text-align: center; padding: 40px; }
+  .loading.active { display: block; }
+  .spinner {
+    width: 40px; height: 40px; border: 4px solid var(--border);
+    border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #c4c4c4; border-radius: 3px; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .header { flex-direction: column; text-align: center; gap: 8px; }
+    .risk-item { flex-wrap: wrap; }
+    .risk-item .name { flex: 0 0 100%; }
+    .risk-item .mitigation { flex: 0 0 100%; }
+    .input-row input { min-width: 100%; }
+    .cat-grid { grid-template-columns: 1fr; }
+  }
+
+  .tooltip { position: relative; cursor: help; border-bottom: 1px dashed var(--border); }
+  .tooltip:hover::after {
+    content: attr(data-tip); position: absolute; bottom: 100%; left: 0;
+    background: #333; color: white; padding: 6px 10px; border-radius: 6px;
+    font-size: 12px; white-space: nowrap; z-index: 10;
+  }
+
+  .progress-ring {
+    width: 80px; height: 80px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto; font-size: 20px; font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <h1>🏗️ 钢铁行业数据知识产权申报助手</h1>
+      <p>输入字段表 → 自动分析 → 输出符合申报要求的完整方案</p>
+    </div>
+    <div class="badge">v1.0 · 中国境内 AI 模型兼容</div>
+  </div>
+
+  <!-- Input Card -->
+  <div class="card">
+    <div class="card-title"><span class="icon">📋</span> 输入企业字段表</div>
+    <div class="hint" id="hint">
+      💡 将字段粘贴到下方文本框，字段之间用 <code>逗号</code> 或 <code>换行</code> 分隔。
+      <span class="fill-btn" onclick="fillSample()">← 点此填入示例数据试试</span>
+    </div>
+    <div class="input-row">
+      <input type="text" id="enterpriseName" placeholder="企业名称（如：XX钢铁有限公司）" value="XX钢铁">
+      <select id="productScenario">
+        <option value="hot_rolled">热轧卷板</option>
+        <option value="cold_rolled">冷轧卷板</option>
+        <option value="special_steel">特种合金/特钢</option>
+        <option value="pipe">管材/无缝钢管</option>
+        <option value="rebar">螺纹钢/棒材</option>
+        <option value="other">其他</option>
+      </select>
+    </div>
+    <textarea id="fieldInput" placeholder="示例：牌号, 规格, 批次号, 抗拉强度(MPa), 屈服强度(MPa), 伸长率(%), C(%), Si(%), Mn(%), P(%), S(%), Cr(%), Ni(%), Cu(%), 生产日期, 检验标准"></textarea>
+    <div class="actions">
+      <button class="btn btn-primary" id="analyzeBtn" onclick="analyze()">🚀 开始分析</button>
+      <button class="btn btn-outline" onclick="clearAll()">清空</button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading card" id="loading">
+    <div class="spinner"></div>
+    <div style="color: var(--text-secondary);">正在分析字段…</div>
+  </div>
+
+  <!-- Results -->
+  <div id="results" style="display:none;">
+
+    <!-- Tabs -->
+    <div class="tabs" id="tabHeaders">
+      <button class="tab active" data-tab="overview">📊 概览</button>
+      <button class="tab" data-tab="fields">🏷️ 字段分类</button>
+      <button class="tab" data-tab="processing">⚙️ 实质性加工</button>
+      <button class="tab" data-tab="innovation">💡 创新性劳动</button>
+      <button class="tab" data-tab="risks">⚠️ 风险预警</button>
+      <button class="tab" data-tab="report">📄 方案报告</button>
+    </div>
+
+    <!-- Tab: Overview -->
+    <div class="tab-content active" id="tab-overview">
+      <div class="card">
+        <div class="card-title"><span class="icon">📊</span> 分析概览</div>
+        <div class="stats-grid" id="statsGrid"></div>
+        <div style="margin-top: 16px;">
+          <div class="card-title" style="font-size:14px; margin-bottom:8px;">建议数据产品名称</div>
+          <div id="productName" style="font-size:18px; font-weight:600; color:var(--primary); padding:10px 14px; background:var(--primary-light); border-radius:8px;"></div>
+        </div>
+        <div style="margin-top:16px;">
+          <div class="card-title" style="font-size:14px; margin-bottom:8px;">推荐产品类型</div>
+          <div id="productTypeRec"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Fields -->
+    <div class="tab-content" id="tab-fields">
+      <div class="card">
+        <div class="card-title"><span class="icon">🏷️</span> 字段分类明细</div>
+        <div class="cat-grid" id="categoryGrid"></div>
+      </div>
+    </div>
+
+    <!-- Tab: Processing -->
+    <div class="tab-content" id="tab-processing">
+      <div class="card">
+        <div class="card-title"><span class="icon">⚙️</span> 实质性加工维度覆盖</div>
+        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+          根据上海市数据产品知识产权审查标准，实质性加工共 <strong>13</strong> 个维度。
+          覆盖率：<strong id="procCoverage"></strong>
+        </p>
+        <div style="overflow-x:auto;">
+          <table class="dim-table" id="procTable">
+            <thead><tr><th style="width:40px">#</th><th style="width:110px">维度</th><th>审查重点</th><th style="width:80px">状态</th><th>证据建议</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Innovation -->
+    <div class="tab-content" id="tab-innovation">
+      <div class="card">
+        <div class="card-title"><span class="icon">💡</span> 创新性劳动维度覆盖</div>
+        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+          根据上海市数据产品知识产权审查标准，创新性劳动共 <strong>11</strong> 个维度。
+          覆盖率：<strong id="innCoverage"></strong>
+        </p>
+        <div style="overflow-x:auto;">
+          <table class="dim-table" id="innTable">
+            <thead><tr><th style="width:40px">#</th><th style="width:120px">维度</th><th>审查重点</th><th style="width:80px">状态</th><th>描述建议</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Risks -->
+    <div class="tab-content" id="tab-risks">
+      <div class="card">
+        <div class="card-title"><span class="icon">⚠️</span> 驳回风险预警</div>
+        <div id="riskList"></div>
+      </div>
+    </div>
+
+    <!-- Tab: Report -->
+    <div class="tab-content" id="tab-report">
+      <div class="card">
+        <div class="card-title" style="display:flex; justify-content:space-between;">
+          <span><span class="icon">📄</span> 申报方案预览</span>
+          <div>
+            <button class="btn btn-success btn-sm" onclick="downloadReport()">⬇ 下载方案 (.md)</button>
+            <button class="btn btn-outline btn-sm" onclick="copyReport()">📋 复制全文</button>
+          </div>
+        </div>
+        <div class="report-preview" id="reportPreview"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <div style="text-align:center; padding:20px; color:var(--text-secondary); font-size:12px;">
+    steel-data-ip-advisor · 钢铁行业数据知识产权申报助手 · 纯前端运行，数据不上传
+  </div>
+</div>
+
+<script>
+// =============================
+// 知识库：钢铁行业数据字段分类
+// =============================
+const PHYSICAL_PROPS = {
+  "抗拉强度": { unit: "MPa", standard: "GB/T 228.1" },
+  "屈服强度": { unit: "MPa", standard: "GB/T 228.1" },
+  "伸长率": { unit: "%", standard: "GB/T 228.1" },
+  "延伸率": { unit: "%", standard: "GB/T 228.1" },
+  "断面收缩率": { unit: "%", standard: "GB/T 228.1" },
+  "收缩率": { unit: "%", standard: "GB/T 228.1" },
+  "冲击功": { unit: "J", standard: "GB/T 229" },
+  "冲击吸收功": { unit: "J", standard: "GB/T 229" },
+  "冲击韧性": { unit: "J", standard: "GB/T 229" },
+  "硬度": { unit: "多种", standard: "GB/T 231.1/GB/T 230.1" },
+  "布氏硬度": { unit: "HBW", standard: "GB/T 231.1" },
+  "洛氏硬度": { unit: "HRC", standard: "GB/T 230.1" },
+  "维氏硬度": { unit: "HV", standard: "GB/T 4340.1" },
+  "弯曲": { unit: "定性", standard: "GB/T 232" },
+  "屈强比": { unit: "-", standard: "计算指标" },
+};
+
+const CHEMICAL_ELEMENTS = [
+  { sym: "C", name: "碳", range: "0.02~2.11", keywords: ["碳含量","carbon","C%"] },
+  { sym: "Si", name: "硅", range: "0.17~0.37", keywords: ["硅含量","silicon","Si%"] },
+  { sym: "Mn", name: "锰", range: "0.30~1.80", keywords: ["锰含量","manganese","Mn%"] },
+  { sym: "P", name: "磷", range: "≤0.035", keywords: ["磷含量","phosphorus","P%"] },
+  { sym: "S", name: "硫", range: "≤0.035", keywords: ["硫含量","sulfur","S%"] },
+  { sym: "Cr", name: "铬", range: "0.30~26.0", keywords: ["铬含量","chromium","Cr%"] },
+  { sym: "Ni", name: "镍", range: "0.30~22.0", keywords: ["镍含量","nickel","Ni%"] },
+  { sym: "Mo", name: "钼", range: "0.10~1.00", keywords: ["钼含量","molybdenum","Mo%"] },
+  { sym: "Cu", name: "铜", range: "≤0.30", keywords: ["铜含量","copper","Cu%"] },
+  { sym: "V", name: "钒", range: "0.03~0.50", keywords: ["钒含量","vanadium","V%"] },
+  { sym: "Ti", name: "钛", range: "0.01~0.20", keywords: ["钛含量","titanium","Ti%"] },
+  { sym: "Nb", name: "铌", range: "0.01~0.10", keywords: ["铌含量","niobium","Nb%"] },
+  { sym: "Al", name: "铝", range: "0.01~0.10", keywords: ["铝含量","aluminum","Al%"] },
+  { sym: "B", name: "硼", range: "0.0005~0.005", keywords: ["硼含量","boron","B%"] },
+  { sym: "N", name: "氮", range: "≤0.020", keywords: ["氮含量","nitrogen","N%"] },
+  { sym: "W", name: "钨", range: "0.30~18.0", keywords: ["钨含量","tungsten","W%"] },
+  { sym: "Co", name: "钴", range: "≤8.0", keywords: ["钴含量","cobalt","Co%"] },
+];
+
+const PROCESS_KEYWORDS = ["加热","轧制","冷却","卷取","热处理","正火","退火","淬火","回火","调质","固溶","时效","压下","温度","速率","压力"];
+
+const QUALITY_KEYWORDS = ["探伤","超声","缺陷","夹杂","晶粒","金相","表面","尺寸","公差","精度","粗糙度","氧化","脱碳","裂纹","评级"];
+
+const ID_KEYWORDS = ["牌号","规格","批号","批次","炉号","生产日期","检验标准","标准","材质","钢种","等级","订单","合同","客户"];
+
+// 13 实质性加工维度
+const SP_DIMS = [
+  { id: 1, name: "数据收集", desc: "从多源系统采集数据的方式和范围" },
+  { id: 2, name: "数据清洗", desc: "异常值剔除、重复数据去重、格式纠错" },
+  { id: 3, name: "数据预处理", desc: "单位统一、缺失值处理、数据规范化" },
+  { id: 4, name: "数据结构化", desc: "非结构化/半结构化数据转结构化" },
+  { id: 5, name: "复杂数据处理", desc: "多批次聚合、时间序列对齐、关联计算" },
+  { id: 6, name: "数据深度算法", desc: "机器学习模型、统计分析、预测建模" },
+  { id: 7, name: "数据特征工程", desc: "特征提取、组合特征、碳当量等衍生指标" },
+  { id: 8, name: "数据整合", desc: "跨工序/跨系统数据融合" },
+  { id: 9, name: "数据标注", desc: "按标准等级分类打标、质量等级判定" },
+  { id: 10, name: "数据脱敏", desc: "客户信息脱敏、商业秘密保护" },
+  { id: 11, name: "数据校验", desc: "与标准值比对、交叉验证、一致性检查" },
+  { id: 12, name: "数据聚合", desc: "按牌号/规格/批次统计汇总" },
+  { id: 13, name: "数据可视化", desc: "分布图、控制图、趋势图等可视化呈现" },
+];
+
+// 11 创新性劳动维度
+const IL_DIMS = [
+  { id: 1, name: "人类智力投入", desc: "专家经验嵌入数据处理规则" },
+  { id: 2, name: "算法设计进步", desc: "自研算法相较通用方案的改进" },
+  { id: 3, name: "数据信息提炼", desc: "从海量原始数据中提取关键特征信息" },
+  { id: 4, name: "数据结构关联", desc: "建立成分-工艺-性能多维关联关系" },
+  { id: 5, name: "新信息维度", desc: "创建新的综合评价指标（如质量指数）" },
+  { id: 6, name: "场景定制设计", desc: "针对特定应用场景设计数据产品" },
+  { id: 7, name: "知识发现", desc: "挖掘工艺参数与性能之间的隐性规律" },
+  { id: 8, name: "数据加工产品", desc: "生成具有商业价值的信息产品" },
+  { id: 9, name: "技术算法创新", desc: "对通用算法的改进或领域适配" },
+  { id: 10, name: "产品化整合", desc: "将数据加工为可交易的产品形态" },
+  { id: 11, name: "领域知识融合", desc: "将冶金工程知识融入数据分析框架" },
+];
+
+const SP_EVIDENCE = {
+  1: "建议说明数据采集自哪些生产系统（MES/LIMS/ERP等），采集频率和覆盖范围",
+  2: "建议说明如何识别和剔除异常检测值（如超出标准范围3σ的数据点）",
+  3: "建议说明单位统一（MPa/℃/%等）、小数位对齐、日期格式规范化的具体规则",
+  4: "建议说明如何将非结构化质检报告转换为结构化字段",
+  5: "建议说明多批次数据的聚合方法和时序对齐策略",
+  6: "建议描述使用的统计分析或机器学习模型（如成分-性能回归模型）",
+  7: "建议说明碳当量(CEV)计算、合金系数等特征工程方法",
+  8: "建议说明跨工序数据关联的方法（如炉号贯穿炼钢→连铸→轧制）",
+  9: "建议说明按国标/企标/客户标准进行质量等级判定的规则",
+  10: "如涉及客户信息，说明脱敏处理方法",
+  11: "建议说明数据与标准值的比对校验机制",
+  12: "建议说明按牌号/规格/时间维度的统计汇总方式",
+  13: "建议说明SPC控制图、性能分布图等可视化分析方法",
+};
+
+const IL_DESC = {
+  1: "建议说明冶金/质检专家的经验如何转化为数据规则（如质量判定阈值设定）",
+  2: "如有自研算法，说明相较于通用方法的改进点和性能提升",
+  3: "建议说明如何从海量检测数据中提取关键质量特征",
+  4: "建议说明如何建立成分-工艺-性能多维关联数据模型",
+  5: "如有创建新的综合评价指标（如综合质量指数），说明其构成和计算方法",
+  6: "建议说明针对哪些具体应用场景进行了定制化设计",
+  7: "建议说明挖掘到的隐性知识（如某元素含量与特定性能的非线性关系）",
+  8: "建议说明生成了哪些具有商业价值的信息产品",
+  9: "建议说明在数据加工过程中采用的技术创新点",
+  10: "建议说明如何将分散的数据加工为可交易的产品形态",
+  11: "建议说明冶金工程知识与数据分析方法的融合方式",
+};
+
+// =============================
+// 核心分析引擎
+// =============================
+class FieldAnalyzer {
+  constructor(fields, enterprise) {
+    this.raw = fields;
+    this.enterprise = enterprise;
+    this.fields = this.parseFields(fields);
+    this.classified = { physical:[], chemical:[], process:[], quality:[], ident:[], other:[] };
+  }
+
+  parseFields(text) {
+    // Try comma, Chinese comma, tab, newline
+    const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    if (lines.length > 0 && lines[0].includes(',') || lines[0].includes('，') || lines[0].includes('\t')) {
+      const sep = lines[0].includes('\t') ? '\t' : /[,，]/;
+      const items = lines.flatMap(l => l.split(sep).map(x => x.trim()).filter(Boolean));
+      return [...new Set(items)];
+    }
+    return lines;
+  }
+
+  classify() {
+    for (const f of this.fields) {
+      const fl = f.toLowerCase();
+      let matched = false;
+
+      // Physical
+      for (const [key, info] of Object.entries(PHYSICAL_PROPS)) {
+        if (f.includes(key) || fl.includes(key.toLowerCase())) {
+          this.classified.physical.push({ field: f, matched: key, info });
+          matched = true; break;
+        }
+      }
+      if (matched) continue;
+
+      // Chemical (element symbol)
+      for (const el of CHEMICAL_ELEMENTS) {
+        const symEsc = el.sym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const pattern = new RegExp(`(^|[\\s\\(（,;/])${symEsc}([\\s\\)）\\(（,;/%%]|$)`);
+        if (pattern.test(f) || el.keywords.some(kw => fl.includes(kw))) {
+          this.classified.chemical.push({ field: f, matched: `${el.sym}(${el.name})` });
+          matched = true; break;
+        }
+      }
+      if (matched) continue;
+
+      // Process
+      if (PROCESS_KEYWORDS.some(kw => f.includes(kw))) {
+        this.classified.process.push({ field: f });
+        continue;
+      }
+
+      // Quality
+      if (QUALITY_KEYWORDS.some(kw => f.includes(kw))) {
+        this.classified.quality.push({ field: f });
+        continue;
+      }
+
+      // Identifier
+      if (ID_KEYWORDS.some(kw => f.includes(kw))) {
+        this.classified.ident.push({ field: f });
+        continue;
+      }
+
+      this.classified.other.push({ field: f });
+    }
+    return this.classified;
+  }
+
+  getStats() {
+    const c = this.classified;
+    return {
+      total: this.fields.length,
+      classified: c.physical.length + c.chemical.length + c.process.length + c.quality.length + c.ident.length,
+      unclassified: c.other.length,
+      breakdown: {
+        physical: c.physical.length, chemical: c.chemical.length, process: c.process.length,
+        quality: c.quality.length, ident: c.ident.length, other: c.other.length
+      }
+    };
+  }
+
+  analyzeProcessing() {
+    const text = this.fields.join(' ');
+    return SP_DIMS.map(dim => {
+      let covered = false;
+      switch(dim.id) {
+        case 1: covered = /\b(MES|LIMS|ERP|系统|采集|检测)\b/.test(text); break;
+        case 2: covered = /清洗|异常|剔除|过滤|去重/.test(text); break;
+        case 3: covered = /预处理|标准化|归一化|格式|单位/.test(text); break;
+        case 4: covered = /结构化|映射|转换|字段/.test(text); break;
+        case 5: covered = /聚合|统计|时序|批次|对齐/.test(text); break;
+        case 6: covered = /算法|模型|预测|回归|分类|分析/.test(text); break;
+        case 7: covered = /特征|碳当量|衍生|组合|指标/.test(text); break;
+        case 8: covered = /整合|融合|关联|跨/.test(text); break;
+        case 9: covered = /标注|分类|打标|等级|判定/.test(text); break;
+        case 10: covered = /脱敏|匿名|隐私/.test(text); break;
+        case 11: covered = /校验|验证|比对|检查|审核/.test(text); break;
+        case 12: covered = /汇总|统计|合计/.test(text); break;
+        case 13: covered = /可视化|图表|趋势|分布|控制图/.test(text); break;
+      }
+      return { dim, covered, evidence: SP_EVIDENCE[dim.id] };
+    });
+  }
+
+  analyzeInnovation() {
+    const c = this.classified;
+    return IL_DIMS.map(dim => {
+      let covered = false;
+      switch(dim.id) {
+        case 1: covered = c.quality.length > 0 || c.process.length > 0; break;
+        case 2: covered = /自研|算法|改进|优化|模型/.test(this.fields.join(' ')); break;
+        case 3: covered = c.physical.length > 0 && c.chemical.length > 0; break;
+        case 4: covered = c.physical.length >= 3 && c.chemical.length >= 3; break;
+        case 5: covered = /指数|评价|评分|指标|综合/.test(this.fields.join(' ')); break;
+        case 6: covered = /定制|场景|客户|应用|专用/.test(this.fields.join(' ')); break;
+        case 7: covered = /挖掘|发现|规律|关联规则|相关性/.test(this.fields.join(' ')); break;
+        case 8: covered = /报告|分析|评估|方案|建议/.test(this.fields.join(' ')); break;
+        case 9: covered = /改进|创新|专有|独特|新方法/.test(this.fields.join(' ')); break;
+        case 10: covered = this.fields.length >= 10; break;
+        case 11: covered = c.physical.length > 0 && c.chemical.length > 0; break;
+      }
+      return { dim, covered, description: IL_DESC[dim.id] };
+    });
+  }
+
+  assessRisks() {
+    const text = this.fields.join(' ');
+    const c = this.classified;
+    return [
+      {
+        name: "数据来源不清晰",
+        level: /MES|LIMS|ERP|系统|采集|检测设备/.test(text) ? "低" : "高",
+        mitigation: /MES|LIMS|ERP|系统|采集|检测设备/.test(text) ? "已有数据来源信息，建议进一步明确" : "需补充数据采集系统说明（MES/LIMS/ERP等）"
+      },
+      {
+        name: "缺乏实质性加工",
+        level: /清洗|预处理|整合|标准化|模型|分析/.test(text) ? "低" : "中",
+        mitigation: /清洗|预处理|整合|标准化|模型|分析/.test(text) ? "已有实质性加工内容，需进一步细化" : "需在方案中补充数据清洗/结构化/特征工程等加工过程说明"
+      },
+      {
+        name: "缺乏创新性劳动",
+        level: /自研|算法|模型|专利|专家|规则/.test(text) ? "低" : "中",
+        mitigation: /自研|算法|模型|专利|专家|规则/.test(text) ? "已有创新性内容，建议进一步强化" : "需体现人类智力投入（如专家制定质量判定规则、自研算法等）"
+      },
+      {
+        name: "缺少明确应用场景",
+        level: "中",
+        mitigation: "方案中需要至少明确1-2个具体应用场景（如：用于汽车板冲压工艺优化、用于桥梁钢选材等）"
+      },
+      {
+        name: "商业价值不明确",
+        level: "中",
+        mitigation: "方案中需量化数据产品带来的效益（如：减少质量异议损失XX万元、提升成材率X%）"
+      },
+    ];
+  }
+
+  recommendProductType() {
+    const c = this.classified;
+    const scores = [
+      {
+        name: "数据加工集合",
+        desc: "对原始数据进行清洗、结构化、整合后形成的数据集合",
+        score: c.physical.length * 3 + c.chemical.length * 2 + c.ident.length * 1,
+        reasons: []
+      },
+      {
+        name: "数据加工产品",
+        desc: "经过深度分析生成的具有明确商业价值的信息产品",
+        score: (c.physical.length >= 3 ? 15 : 0) + (c.process.length > 0 ? 10 : 0) + (c.quality.length > 0 ? 5 : 0),
+        reasons: []
+      },
+      {
+        name: "数据技术算法",
+        desc: "用于数据处理、分析、挖掘的算法模型",
+        score: (c.chemical.length >= 3 && c.physical.length >= 3 ? 20 : 0) + (c.chemical.length >= 5 ? 10 : 0),
+        reasons: []
+      }
+    ];
+    if (c.physical.length > 0) scores[0].reasons.push("包含物理性能字段");
+    if (c.chemical.length > 0) scores[0].reasons.push("包含化学成分字段");
+    if (c.physical.length >= 3) scores[1].reasons.push("物理性能维度丰富");
+    if (c.process.length > 0) scores[1].reasons.push("包含工艺参数，可做关联分析");
+    if (c.chemical.length >= 5 && c.physical.length >= 3) scores[2].reasons.push("成分-性能数据丰富，适合建模");
+    if (c.chemical.length >= 3) scores[2].reasons.push("化学成分维度丰富");
+    scores.sort((a, b) => b.score - a.score);
+    return scores;
+  }
+
+  generateReport() {
+    const c = this.classified;
+    const s = this.getStats();
+    const proc = this.analyzeProcessing();
+    const inn = this.analyzeInnovation();
+    const risks = this.assessRisks();
+    const prods = this.recommendProductType();
+    const topProd = prods[0];
+    const now = new Date().toLocaleString('zh-CN');
+    const ename = this.enterprise;
+
+    const mainCat = topProd.name;
+    const prodName = `${ename}-钢材${mainCat}`;
+
+    let r = `# ${ename} 数据知识产权申报方案\n\n`;
+    r += `> 生成时间：${now}\n`;
+    r += `> 分析引擎：steel-data-ip-advisor Web v1.0\n\n`;
+    r += `---\n\n`;
+
+    // 1. Overview
+    r += `## 一、数据产品概述\n\n`;
+    r += `### 1.1 建议产品名称\n**${prodName}**\n\n`;
+    r += `### 1.2 产品类型\n`;
+    for (const p of prods) {
+      const badge = p === prods[0] ? '✅ ' : '📌 ';
+      r += `- ${badge}**${p.name}**：${p.desc}\n`;
+      if (p.reasons.length > 0) p.reasons.forEach(rea => r += `  - ${rea}\n`);
+    }
+
+    // 2. Field analysis
+    r += `\n## 二、数据内容与字段分析\n\n`;
+    r += `### 2.1 字段总览\n`;
+    r += `- **总字段数**：${s.total}\n`;
+    r += `- **已分类字段数**：${s.classified}\n`;
+    r += `- **未分类字段数**：${s.unclassified}\n\n`;
+    r += `### 2.2 字段分类明细\n`;
+    const cats = [
+      ["physical", "物理性能", c.physical],
+      ["chemical", "化学成分", c.chemical],
+      ["process", "工艺参数", c.process],
+      ["quality", "质量检测", c.quality],
+      ["ident", "产品标识", c.ident],
+      ["other", "其他", c.other],
+    ];
+    for (const [key, name, items] of cats) {
+      if (items.length > 0) {
+        r += `\n#### ${name}字段（${items.length}个）\n`;
+        items.forEach(item => r += `- ${item.field}\n`);
+      }
+    }
+
+    // 3. Processing
+    r += `\n## 三、实质性加工分析\n\n`;
+    r += `> 根据上海市数据产品知识产权审查标准，实质性加工共13个维度。\n`;
+    const procCov = proc.filter(p => p.covered).length;
+    r += `> **当前覆盖**：${procCov}/13 个维度\n\n`;
+    if (procCov >= 9) r += `> ✅ 覆盖面良好\n\n`;
+    else if (procCov >= 5) r += `> ⚠️ 覆盖中等，建议补充缺失维度\n\n`;
+    else r += `> ❌ 覆盖不足，强烈建议补充数据加工过程\n\n`;
+    r += `| 维度 | 审查重点 | 覆盖状态 | 证据建议 |\n|------|---------|---------|---------|\n`;
+    for (const item of proc) {
+      const status = item.covered ? "✅ 已覆盖" : "⬜ 建议补充";
+      r += `| ${item.dim.name} | ${item.dim.desc} | ${status} | ${item.evidence} |\n`;
+    }
+
+    // 4. Innovation
+    r += `\n## 四、创新性劳动分析\n\n`;
+    r += `> 根据上海市数据产品知识产权审查标准，创新性劳动共11个维度。\n`;
+    const innCov = inn.filter(i => i.covered).length;
+    r += `> **当前覆盖**：${innCov}/11 个维度\n\n`;
+    if (innCov >= 7) r += `> ✅ 创新性体现较好\n\n`;
+    else if (innCov >= 4) r += `> ⚠️ 创新性需加强\n\n`;
+    else r += `> ❌ 创新性不足，这是被驳回的主要原因之一\n\n`;
+    r += `| 维度 | 审查重点 | 覆盖状态 | 描述建议 |\n|------|---------|---------|---------|\n`;
+    for (const item of inn) {
+      const status = item.covered ? "✅ 可覆盖" : "⬜ 建议补充";
+      r += `| ${item.dim.name} | ${item.dim.desc} | ${status} | ${item.description} |\n`;
+    }
+
+    // 5. Risks
+    r += `\n## 五、驳回风险预警\n\n`;
+    r += `| 风险项 | 风险等级 | 应对措施 |\n|--------|---------|---------|\n`;
+    for (const risk of risks) {
+      r += `| ${risk.name} | ${risk.level} | ${risk.mitigation} |\n`;
+    }
+
+    // 6. Scenarios
+    r += `\n## 六、推荐应用场景\n\n`;
+    const scenarios = [];
+    if (c.physical.length > 0 && c.chemical.length > 0) {
+      scenarios.push(["钢材性能预测与质量分级", "基于历史成分-性能数据，建立力学性能预测模型，实现钢材质量快速分级和预判"]);
+    }
+    if (c.physical.length > 0 && c.process.length > 0) {
+      scenarios.push(["工艺参数优化", "分析工艺参数与物理性能的关联关系，为工艺优化提供数据支撑"]);
+    }
+    if (c.chemical.length > 0 && c.physical.length > 0) {
+      scenarios.push(["客户定制化选材", "根据客户需求，基于成分-性能数据库推荐最优钢种牌号和工艺方案"]);
+    }
+    if (c.physical.length > 0 || c.chemical.length > 0) {
+      scenarios.push(["质量异议分析与追溯", "基于历史检测数据建立质量追溯数据库，为质量异议提供数据验证和根因分析"]);
+    }
+    if (scenarios.length === 0) {
+      r += "（暂无足够数据字段支撑应用场景推荐，建议补充物理性能或化学成分字段）\n\n";
+    } else {
+      scenarios.forEach(([name, desc], i) => {
+        r += `### ${i+1}. ${name}\n${desc}\n\n`;
+      });
+    }
+
+    // 7. Template
+    r += `## 七、实质性加工描述模板\n\n`;
+    r += `\`\`\`\n本数据产品对原始检测数据进行了以下实质性加工：\n`;
+    r += `1. 数据收集：从MES系统、LIMS系统和质检工位终端多源采集，覆盖XX条产线\n`;
+    r += `2. 数据清洗：基于XX标准，剔除超出3σ范围的异常检测值XX条\n`;
+    r += `3. 数据预处理：统一所有字段的度量单位，处理缺失值XX个\n`;
+    r += `4. 数据结构化：将PDF质检报告中的非结构化数据解析为结构化字段\n`;
+    r += `5. 复杂数据处理：按炉号-批次-牌号进行多级聚合，构建时序对齐数据\n`;
+    r += `...\n\`\`\`\n\n`;
+
+    r += `## 八、创新性劳动描述模板\n\n`;
+    r += `\`\`\`\n本数据产品融合了以下创新性劳动：\n`;
+    r += `1. 专家经验嵌入：由XX位冶金高级工程师制定质量判定规则和阈值标准\n`;
+    r += `2. 算法设计：自研基于XX的力学性能预测模型，预测准确率达XX%\n`;
+    r += `3. 知识发现：通过关联分析发现了XX元素含量与XX性能的非线性关系\n`;
+    r += `4. 新维度创建：构建了综合质量指数(QI)，整合XX个维度的质量信息\n`;
+    r += `...\n\`\`\`\n\n`;
+
+    r += `---\n`;
+    r += `*本方案由 steel-data-ip-advisor 自动生成 | ${now}*\n`;
+    r += `*本方案适用于中国境内AI模型（文心一言/通义千问/DeepSeek/星火等）*\n`;
+
+    return { text: r, prodName, mainCat };
+  }
+}
+
+// =============================
+// UI 渲染
+// =============================
+function analyze() {
+  const fieldText = document.getElementById('fieldInput').value.trim();
+  const enterprise = document.getElementById('enterpriseName').value.trim() || "XX钢铁";
+
+  if (!fieldText) {
+    alert('请先输入字段表！');
+    return;
+  }
+
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('loading').classList.add('active');
+  document.getElementById('results').style.display = 'none';
+
+  setTimeout(() => {
+    const analyzer = new FieldAnalyzer(fieldText, enterprise);
+    analyzer.classify();
+
+    const stats = analyzer.getStats();
+    const proc = analyzer.analyzeProcessing();
+    const inn = analyzer.analyzeInnovation();
+    const risks = analyzer.assessRisks();
+    const prods = analyzer.recommendProductType();
+    const report = analyzer.generateReport();
+
+    renderOverview(stats, prods, report, analyzer);
+    renderFields(analyzer.classified);
+    renderProcessing(proc);
+    renderInnovation(inn);
+    renderRisks(risks);
+    renderReport(report.text);
+
+    document.getElementById('loading').classList.remove('active');
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('analyzeBtn').disabled = false;
+
+    // Switch to overview tab
+    switchTab('overview');
+  }, 300);
+}
+
+function renderOverview(stats, prods, report, analyzer) {
+  const grid = document.getElementById('statsGrid');
+  const items = [
+    { num: stats.total, label: "总字段数" },
+    { num: stats.classified, label: "已分类" },
+    { num: stats.unclassified, label: "未分类" },
+    { num: stats.breakdown.physical, label: "物理性能" },
+    { num: stats.breakdown.chemical, label: "化学成分" },
+    { num: stats.breakdown.process, label: "工艺参数" },
+  ];
+  grid.innerHTML = items.map(i => `<div class="stat-card"><div class="num">${i.num}</div><div class="label">${i.label}</div></div>`).join('');
+
+  document.getElementById('productName').textContent = report.prodName;
+
+  const recDiv = document.getElementById('productTypeRec');
+  recDiv.innerHTML = prods.map((p, i) => {
+    const icon = i === 0 ? '✅' : '📌';
+    return `<div style="display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--border);">
+      <span style="font-size:16px;">${icon}</span>
+      <div><strong>${p.name}</strong><span style="color:var(--text-secondary); font-size:13px; margin-left:8px;">${p.desc}</span>
+      ${p.reasons.length > 0 ? `<div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">${p.reasons.join('；')}</div>` : ''}
+      </div></div>`;
+  }).join('');
+}
+
+function renderFields(classified) {
+  const grid = document.getElementById('categoryGrid');
+  const categories = [
+    { key: 'physical', name: '物理性能', cls: 'cat-physical', icon: '🔧', items: classified.physical },
+    { key: 'chemical', name: '化学成分', cls: 'cat-chemical', icon: '🧪', items: classified.chemical },
+    { key: 'process', name: '工艺参数', cls: 'cat-process', icon: '⚙️', items: classified.process },
+    { key: 'quality', name: '质量检测', cls: 'cat-quality', icon: '✅', items: classified.quality },
+    { key: 'ident', name: '产品标识', cls: 'cat-ident', icon: '🏷️', items: classified.ident },
+    { key: 'other', name: '其他', cls: 'cat-other', icon: '📦', items: classified.other },
+  ];
+  grid.innerHTML = categories.map(cat => {
+    if (cat.items.length === 0 && cat.key !== 'other') return '';
+    return `<div class="cat-box ${cat.cls}">
+      <h4><span>${cat.icon}</span> ${cat.name} <span class="count">${cat.items.length}个</span></h4>
+      <ul>${cat.items.map(item => `<li>${item.field}</li>`).join('')}</ul>
+      ${cat.items.length === 0 ? '<div style="color:var(--text-secondary); font-size:12px; padding:4px 0;">（无）</div>' : ''}
+    </div>`;
+  }).filter(Boolean).join('');
+}
+
+function renderProcessing(proc) {
+  const cov = proc.filter(p => p.covered).length;
+  const pct = Math.round(cov / 13 * 100);
+  document.getElementById('procCoverage').textContent = `${cov}/13 (${pct}%)`;
+
+  const tbody = document.getElementById('procTable').querySelector('tbody');
+  tbody.innerHTML = proc.map(p => {
+    const statusCls = p.covered ? 'status-ok' : 'status-miss';
+    const statusTxt = p.covered ? '✅ 已覆盖' : '⬜ 建议补充';
+    return `<tr>
+      <td>${p.dim.id}</td>
+      <td><strong>${p.dim.name}</strong></td>
+      <td style="font-size:12px; color:var(--text-secondary);">${p.dim.desc}</td>
+      <td><span class="status ${statusCls}">${statusTxt}</span></td>
+      <td style="font-size:12px; color:var(--text-secondary);">${p.evidence}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderInnovation(inn) {
+  const cov = inn.filter(i => i.covered).length;
+  const pct = Math.round(cov / 11 * 100);
+  document.getElementById('innCoverage').textContent = `${cov}/11 (${pct}%)`;
+
+  const tbody = document.getElementById('innTable').querySelector('tbody');
+  tbody.innerHTML = inn.map(i => {
+    const statusCls = i.covered ? 'status-ok' : 'status-miss';
+    const statusTxt = i.covered ? '✅ 可覆盖' : '⬜ 建议补充';
+    return `<tr>
+      <td>${i.dim.id}</td>
+      <td><strong>${i.dim.name}</strong></td>
+      <td style="font-size:12px; color:var(--text-secondary);">${i.dim.desc}</td>
+      <td><span class="status ${statusCls}">${statusTxt}</span></td>
+      <td style="font-size:12px; color:var(--text-secondary);">${i.description}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderRisks(risks) {
+  const div = document.getElementById('riskList');
+  div.innerHTML = risks.map(r => {
+    const barColor = r.level === '高' ? 'var(--danger)' : r.level === '中' ? 'var(--warning)' : 'var(--success)';
+    const barWidth = r.level === '高' ? '85%' : r.level === '中' ? '50%' : '20%';
+    return `<div class="risk-item">
+      <div class="name">${r.name}</div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${barWidth}; background:${barColor};"></div></div>
+      <div class="level" style="color:${barColor};">${r.level}</div>
+      <div class="mitigation">${r.mitigation}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderReport(text) {
+  document.getElementById('reportPreview').textContent = text;
+}
+
+// Tab switching
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    switchTab(this.dataset.tab);
+  });
+});
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.tab-content').forEach(tc => tc.classList.toggle('active', tc.id === `tab-${name}`));
+}
+
+// Download
+function downloadReport() {
+  const text = document.getElementById('reportPreview').textContent;
+  if (!text) { alert('请先分析字段！'); return; }
+  const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `钢铁数据知识产权申报方案_${new Date().toISOString().slice(0,10)}.md`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function copyReport() {
+  const text = document.getElementById('reportPreview').textContent;
+  if (!text) { alert('请先分析字段！'); return; }
+  navigator.clipboard.writeText(text).then(() => {
+    alert('✅ 方案全文已复制到剪贴板');
+  }).catch(() => {
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    alert('✅ 方案全文已复制到剪贴板');
+  });
+}
+
+function clearAll() {
+  document.getElementById('fieldInput').value = '';
+  document.getElementById('enterpriseName').value = 'XX钢铁';
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('analyzeBtn').disabled = false;
+}
+
+function fillSample() {
+  document.getElementById('fieldInput').value = '牌号, 规格(mm), 批次号, 抗拉强度(MPa), 屈服强度(MPa), 伸长率(%), C(%), Si(%), Mn(%), P(%), S(%), Cr(%), Ni(%), Cu(%), 生产日期, 检验标准';
+  document.getElementById('enterpriseName').value = 'XX钢铁有限公司';
+}
+</script>
+
+</body>
+</html>
